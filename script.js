@@ -28,13 +28,13 @@ function schedule() {
 
 // Drag in either direction continuously. Mouse movement also gives a small orbit.
 exterior.onpointerdown = event => {
-  if(event.button!==0 || !event.isPrimary)return;
+  if(progress>0 || event.button!==0 || !event.isPrimary)return;
   startX=event.clientX; startY=event.clientY; startAngle=goal;
   edge=0;dragging=true; moved=false;
   exterior.setPointerCapture(event.pointerId);
 };
 exterior.onpointermove = event => {
-  if(!event.isPrimary)return;
+  if(!event.isPrimary || progress>0)return;
   if(dragging){
     const distance = event.clientX-startX;
     if(Math.hypot(distance,event.clientY-startY)>5)moved=true;
@@ -55,27 +55,28 @@ exterior.onpointercancel=()=>{dragging=false;lastMove=undefined};
 exterior.onpointerup = event => {
   if(!dragging || !event.isPrimary)return;
   dragging=false;lastMove=undefined;
-  exterior.style.transformOrigin=event.clientX+"px "+event.clientY+"px";
+  if(progress>0)return;
   const rect=building.getBoundingClientRect();
   const px=Math.floor((event.clientX-rect.left)*building.width/rect.width);
   const py=Math.floor((event.clientY-rect.top)*building.height/rect.height);
   if(!moved && building.getContext('2d').getImageData(px,py,1,1).data[3]){
-    location.hash='room';
+    visit('room');
   }
 };
 window.addEventListener('keydown',event=>{
   if(panel.open)return;
   if(document.body.classList.contains('inside')){
-    if(event.key==='Escape')location.hash='home';
+    if(event.key==='Escape')visit('home');
     return;
   }
+  if(progress>0)return;
   if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
     event.preventDefault();
     goal+=event.key==='ArrowLeft'?Math.PI/8:-Math.PI/8;
     schedule();
   }
   if(event.target===building && ['Enter',' '].includes(event.key)){
-    event.preventDefault();location.hash='room';
+    event.preventDefault();visit('room');
   }
 });
 
@@ -129,20 +130,121 @@ function garden(){
   }
 }
 
+// The fixed scene follows normal page scrolling. Horizontal gestures still orbit.
+const welcome=document.querySelector('.welcome');
+const controls=document.querySelector('.controls');
+const pan=get('pan');
+let view='home', target=0, progress=0, cameraFrame=0, settle, focus;
+let lastDirection=1, ready=false, lastTick=0;
+const clamp=n=>Math.min(1,Math.max(0,n));
+const ramp=n=>clamp(n)**2*(3-2*clamp(n));
+const travel=()=>Math.max(1,document.scrollingElement.scrollHeight-innerHeight);
+history.scrollRestoration='manual';
+
+// Find a bright pane near the middle of the visible facade at any rotation.
+function chooseWindow(){
+  const w=building.width, h=building.height;
+  const data=building.getContext('2d').getImageData(0,0,w,h).data;
+  let best=-Infinity, u=.60, v=.44;
+  for(let y=Math.floor(h*.28);y<h*.62;y+=3){
+    for(let x=Math.floor(w*.28);x<w*.73;x+=3){
+      const i=(y*w+x)*4;
+      if(!data[i+3])continue;
+      const score=data[i]+data[i+1]-data[i+2]-3200*((x/w-.59)**2+(y/h-.44)**2);
+      if(score>best){best=score;u=x/w;v=y/h}
+    }
+  }
+  const box=building.getBoundingClientRect();
+  return {x:box.left+box.width*u,y:box.top+box.height*v};
+}
+
+function moveCamera(now){
+  const elapsed=lastTick ? now-lastTick : 16;
+  lastTick=now;
+  cameraFrame=0;
+  const remaining=target-progress;
+  if(Math.abs(remaining)<=elapsed/760 || reducedMotion.matches){
+    progress=target;
+    lastTick=0;
+  }
+  else {
+    progress+=Math.sign(remaining)*elapsed/760;
+    cameraFrame=requestAnimationFrame(moveCamera);
+  }
+  const p=progress;
+  if(p>0 && !focus){
+    edge=0;goal=angle;lastMove=undefined;
+    focus=chooseWindow();
+  }
+  if(p===0){
+    focus=null;
+    exterior.style.transform='';
+  }else if(!reducedMotion.matches){
+    const t=ramp(p);
+    const scale=Math.pow(10,t);
+    const x=(innerWidth/2-focus.x)*t+(1-scale)*focus.x;
+    const y=(innerHeight/2-focus.y)*t+(1-scale)*focus.y;
+    exterior.style.transform='translate3d('+x+'px,'+y+'px,0) scale('+scale+')';
+  }
+  const blend=reducedMotion.matches?Number(p>.5):ramp((p-.58)/.38);
+  room.style.visibility=blend?'visible':'hidden';
+  room.style.opacity=blend;
+  const titleOpacity=1-ramp(p/.28);
+  welcome.style.opacity=controls.style.opacity=titleOpacity;
+  controls.inert=p>.28;
+  const inside=p>=.98;
+  room.inert=!inside;
+  exterior.inert=inside;
+  document.body.classList.toggle('inside',inside);
+  if(p===0 || p===1){
+    view=p===1?'room':'home';
+    if(!panel.open && (location.hash || p===1) && location.hash!=='#'+view){
+      history.replaceState(null,'','#'+view);
+    }
+  }
+}
+function updateTarget(next){
+  if(next!==target)lastDirection=Math.sign(next-target);
+  target=next;
+  if(!cameraFrame)cameraFrame=requestAnimationFrame(moveCamera);
+}
+function visit(place){
+  clearTimeout(settle);
+  const next=place==='room'?1:0;
+  scrollTo(0,next*travel());
+  updateTarget(next);
+}
+window.addEventListener('scroll',()=>{
+  if(panel.open)return;
+  const p=scrollY>=travel()-1?1:clamp(scrollY/travel());
+  updateTarget(p);
+  clearTimeout(settle);
+  // Finish a short scroll instead of leaving the viewer between scenes.
+  if(p>0 && p<1)settle=setTimeout(()=>{
+    if(!panel.open)visit(lastDirection>0?'room':'home');
+  },210);
+},{passive:true});
+
 function resize(){
-  schedule();garden();
-  get('pan').scrollLeft=get('pan').scrollWidth*.65-innerWidth/2;
+  const prior=exterior.style.transform;
+  exterior.style.transform='';
+  schedule();
+  garden();
+  if(focus)focus=chooseWindow();
+  exterior.style.transform=prior;
+  pan.scrollLeft=pan.scrollWidth*.65-innerWidth/2;
+  if(ready && (target===1 || target===0))visit(target?'room':'home');
 }
 window.addEventListener('resize',resize);
 resize();
 
-// Use address fragments so visitors can go back or link to a project panel.
-let view='home';
+// Preserve the room or the skyline when returning from a portfolio panel.
 function navigate(){
   edge=0;
   const page=location.hash.slice(1);
   const pages=['about','skills','projects','contact'];
   if(pages.includes(page)){
+    clearTimeout(settle);
     for(const id of pages)get(id).hidden=id!==page;
     get('panel-title').textContent=page;
     if(!panel.open)panel.showModal();
@@ -151,13 +253,9 @@ function navigate(){
     return;
   }
   if(panel.open)panel.close();
-  const inside=page==='room';
-  view=inside?'room':'home';
-  if(!inside)exterior.style.transformOrigin="";
-  document.body.classList.toggle('inside',inside);
-  room.inert=!inside;
-  exterior.inert=inside;
-  if(inside) get('pan').scrollLeft=get('pan').scrollWidth*.65-innerWidth/2;
+  view=page==='room'?'room':'home';
+  if(view==='room')pan.scrollLeft=pan.scrollWidth*.65-innerWidth/2;
+  visit(view);
 }
 function closePanel(){location.hash=view}
 get('close').onclick=closePanel;
@@ -167,7 +265,9 @@ panel.onclick=e=>{
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closePanel();
 };
 window.addEventListener('hashchange',navigate);
+document.querySelector('.logo').onclick=e=>{e.preventDefault();visit('home')};
 navigate();
+ready=true;
 
 // A quiet, original ambient chord, off until the sound button is pressed.
 let audio;
