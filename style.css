@@ -29,10 +29,10 @@ nav a { font-size:1rem; text-shadow:0 1px 5px #16163066 }
 /* A full-screen stage with separate layers for the sky, model and trees. */
 main { position:fixed; inset:0; width:100%; height:100vh; height:100dvh; overflow:hidden; isolation:isolate }
 #exterior,.sky,.shade,#room,#pan,#garden { position:absolute; inset:0; width:100%; height:100% }
-#exterior { touch-action:pan-y pinch-zoom; user-select:none; cursor:grab; transform-origin:0 0; will-change:transform }
+#exterior { touch-action:pan-y pinch-zoom; user-select:none; transform-origin:0 0; will-change:transform }
 .sky { background:linear-gradient(180deg,#06143433,transparent 70%),url(dusk.webp) center / 100% 100% no-repeat }
 .moon { position:absolute; top:18%; left:43%; width:clamp(30px,3.2vw,65px); aspect-ratio:1; background:#fff2cc; border-radius:50%; box-shadow:0 0 12px #ffda9799,0 0 44px 12px #ffdc9566; opacity:.96 }
-#building { position:absolute; left:var(--tower); transform:translateX(-50%); bottom:0; height:min(91%,72vw); width:min(91dvh,72vw); cursor:grab; clip-path:inset(2% 4% 0) }
+#building { position:absolute; left:var(--tower); transform:translateX(-50%); bottom:0; height:min(91%,72vw); width:min(91dvh,72vw); cursor:pointer; clip-path:inset(2% 4% 0) }
 #garden,.shade { pointer-events:none }
 .shade { background:linear-gradient(to bottom,#06122e45,transparent 28%,transparent 77%,#070e2040 88%,#060c19db) }
 .welcome { position:absolute; left:9vw; top:39%; transform:translateY(-50%); pointer-events:none }
@@ -57,9 +57,6 @@ html:has(dialog[open]) { overflow:hidden }
 .controls a,.controls button { pointer-events:auto }
 .github { display:flex; align-items:center; gap:11px; font-size:.94rem }
 .github svg { width:23px }
-.orbit { position:absolute; left:50%; transform:translateX(-50%); text-align:center; font-size:.94rem; white-space:nowrap; color:#fff8ef }
-.dial { width:168px; height:14px; margin:0 auto 10px; background:repeating-linear-gradient(90deg,#fff8efaa 0 1px,transparent 1px 8px) center/168px 7px repeat-x; mask-image:linear-gradient(90deg,transparent,#000 27%,#000 73%,transparent) }
-.dial b { display:block; width:2px; height:14px; background:var(--gold); margin:auto }
 #expand i { width:17px; height:17px; border:2px solid; border-radius:3px; mask:linear-gradient(90deg,#000 32%,transparent 32% 68%,#000 68%),linear-gradient(#000 32%,transparent 32% 68%,#000 68%); mask-composite:intersect }
 #expand[aria-pressed=true] i { transform:scale(.7) }
 
@@ -114,7 +111,7 @@ dd { margin:0 }
   .logo { font-size:1.75rem }
   .circle { width:38px; height:38px }
   nav { margin:auto; gap:3.2vw }
-  nav a,.orbit { font-size:.85rem }
+  nav a { font-size:.85rem }
   .welcome { top:28% }
   h1 { font-size:min(15vw,9.3dvh); line-height:1.02 }
   .primary { min-height:44px; font-size:.93rem; padding:0 19px; gap:10px }
@@ -124,14 +121,13 @@ dd { margin:0 }
   #building { height:min(57dvh,98vw); width:min(57dvh,98vw); bottom:4% }
   .controls { bottom:3vh }
   .moon { right:13%; top:18%; width:30px }
-  .dial { width:122px; margin-bottom:5px }
 }
 @media(max-height:560px) and (orientation:landscape) {
   .welcome { top:42%; left:7% }
   h1 { font-size:13vh; margin:.1em 0 .25em }
   .primary { min-height:38px; padding:0 18px }
   .circle { width:36px; height:36px }
-  .label,.orbit { font-size:.8rem }
+  .label { font-size:.8rem }
   .moon { top:23% }
   .controls { bottom:2.5% }
 }

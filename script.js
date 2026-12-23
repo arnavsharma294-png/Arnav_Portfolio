@@ -5,77 +5,62 @@ const render = apartment(building);
 const room = get('room');
 const panel = document.querySelector('dialog');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-let edge=0, previous=0;
-let angle = .36, goal = .36, frame = 0, lastMove;
-let dragging = false, startX, startY, startAngle, moved;
+// Turn once every 45 seconds. Freeze the view when the camera enters a window.
+const turnDuration = 45000;
+let angle = .36;
+let rotationFrame = 0;
+let lastTurn = 0;
 
-function draw() {
-  const now = performance.now();
-  if(edge) goal += edge * Math.min(30,now-previous)*.0011;
-  previous=now;
-  frame = 0;
-  const moving = edge || Math.abs(goal-angle) > .001;
-  if (moving && !reducedMotion.matches) {
-    angle += (goal-angle)*.26;
-    frame = requestAnimationFrame(draw);
-  } else angle = goal;
-  render(angle,moving);
-  document.querySelector('.dial').style.backgroundPositionX = (angle-.36)*80+'px';
-}
-function schedule() {
-  if (!frame) frame = requestAnimationFrame(draw);
+function canRotate() {
+  return !document.hidden && !reducedMotion.matches && !panel.open &&
+    progress === 0 && target === 0;
 }
 
-// Drag in either direction continuously. Mouse movement also gives a small orbit.
-exterior.onpointerdown = event => {
-  if(progress>0 || event.button!==0 || !event.isPrimary)return;
-  startX=event.clientX; startY=event.clientY; startAngle=goal;
-  edge=0;dragging=true; moved=false;
-  exterior.setPointerCapture(event.pointerId);
-};
-exterior.onpointermove = event => {
-  if(!event.isPrimary || progress>0)return;
-  if(dragging){
-    const distance = event.clientX-startX;
-    if(Math.hypot(distance,event.clientY-startY)>5)moved=true;
-    if(moved){
-      goal=startAngle-distance*2*Math.PI/(innerWidth*.78);
-      schedule();
-    }
-  } else if(event.pointerType==='mouse' && !reducedMotion.matches && !panel.open) {
-    if(lastMove!==undefined) goal-=(event.clientX-lastMove)*.5/innerWidth;
-    lastMove=event.clientX;
-    const pointer=event.clientX/innerWidth;
-    edge=pointer<.09?1-pointer/.09:pointer>.91?(.91-pointer)/.09:0;
-    schedule();
+function rotate(now) {
+  rotationFrame = 0;
+  if (!canRotate()) {
+    lastTurn = 0;
+    return;
   }
-};
-exterior.onpointerleave=()=>{edge=0;lastMove=undefined};
-exterior.onpointercancel=()=>{dragging=false;lastMove=undefined};
-exterior.onpointerup = event => {
-  if(!dragging || !event.isPrimary)return;
-  dragging=false;lastMove=undefined;
-  if(progress>0)return;
-  const rect=building.getBoundingClientRect();
-  const px=Math.floor((event.clientX-rect.left)*building.width/rect.width);
-  const py=Math.floor((event.clientY-rect.top)*building.height/rect.height);
-  if(!moved && building.getContext('2d').getImageData(px,py,1,1).data[3]){
+  if (!lastTurn) lastTurn = now;
+  const elapsed = now - lastTurn;
+  if (elapsed >= 32) {
+    angle = (angle + elapsed * 2 * Math.PI / turnDuration) % (2 * Math.PI);
+    lastTurn = now;
+    render(angle, true);
+  }
+  rotationFrame = requestAnimationFrame(rotate);
+}
+
+function syncRotation() {
+  if (canRotate()) {
+    if (!rotationFrame) rotationFrame = requestAnimationFrame(rotate);
+  } else {
+    cancelAnimationFrame(rotationFrame);
+    rotationFrame = 0;
+    lastTurn = 0;
+  }
+}
+document.addEventListener('visibilitychange', syncRotation);
+reducedMotion.addEventListener('change', syncRotation);
+
+// Keep the building itself as an optional shortcut into the room.
+let press;
+building.onpointerdown = event => { press = [event.clientX, event.clientY] };
+building.onclick = event => {
+  if (event.detail && press && Math.hypot(event.clientX - press[0], event.clientY - press[1]) > 6) return;
+  if (progress || target || panel.open) return;
+  const rect = building.getBoundingClientRect();
+  const px = Math.floor((event.clientX - rect.left) * building.width / rect.width);
+  const py = Math.floor((event.clientY - rect.top) * building.height / rect.height);
+  if (!event.detail || building.getContext('2d').getImageData(px,py,1,1).data[3]) {
     visit('room');
   }
 };
 window.addEventListener('keydown',event=>{
   if(panel.open)return;
-  if(document.body.classList.contains('inside')){
-    if(event.key==='Escape')visit('home');
-    return;
-  }
-  if(progress>0)return;
-  if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
-    event.preventDefault();
-    goal+=event.key==='ArrowLeft'?Math.PI/8:-Math.PI/8;
-    schedule();
-  }
-  if(event.target===building && ['Enter',' '].includes(event.key)){
+  if(event.key==='Escape' && (progress || target))visit('home');
+  if(!progress && event.target===building && ['Enter',' '].includes(event.key)){
     event.preventDefault();visit('room');
   }
 });
@@ -130,7 +115,7 @@ function garden(){
   }
 }
 
-// The fixed scene follows normal page scrolling. Horizontal gestures still orbit.
+// The fixed scene follows normal page scrolling.
 const welcome=document.querySelector('.welcome');
 const controls=document.querySelector('.controls');
 const pan=get('pan');
@@ -173,11 +158,12 @@ function moveCamera(now){
   }
   const p=progress;
   if(p>0 && !focus){
-    edge=0;goal=angle;lastMove=undefined;
+    render(angle, false);
     focus=chooseWindow();
   }
   if(p===0){
     focus=null;
+    syncRotation();
     exterior.style.transform='';
   }else if(!reducedMotion.matches){
     const t=ramp(p);
@@ -206,6 +192,7 @@ function moveCamera(now){
 function updateTarget(next){
   if(next!==target)lastDirection=Math.sign(next-target);
   target=next;
+  syncRotation();
   if(!cameraFrame)cameraFrame=requestAnimationFrame(moveCamera);
 }
 function visit(place){
@@ -228,7 +215,7 @@ window.addEventListener('scroll',()=>{
 function resize(){
   const prior=exterior.style.transform;
   exterior.style.transform='';
-  schedule();
+  render(angle, canRotate());
   garden();
   if(focus)focus=chooseWindow();
   exterior.style.transform=prior;
@@ -240,7 +227,6 @@ resize();
 
 // Preserve the room or the skyline when returning from a portfolio panel.
 function navigate(){
-  edge=0;
   const page=location.hash.slice(1);
   const pages=['about','skills','projects','contact'];
   if(pages.includes(page)){
@@ -248,6 +234,7 @@ function navigate(){
     for(const id of pages)get(id).hidden=id!==page;
     get('panel-title').textContent=page;
     if(!panel.open)panel.showModal();
+    syncRotation();
     panel.scrollTop=0;
     get('close').focus({preventScroll:true});
     return;

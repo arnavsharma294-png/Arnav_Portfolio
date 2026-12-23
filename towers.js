@@ -170,7 +170,7 @@ function apartment(canvas) {
   // Project each visible wall into the camera, one scan line at a time.
   let frame,depth;
   function render(angle,fast){
-    const resolution=fast?.94:Math.min(2.25,Math.max(1.65,devicePixelRatio));
+    const resolution=fast ? Math.min(1.5,1200/canvas.clientHeight) : Math.min(2.25,Math.max(1.65,devicePixelRatio));
     const w=Math.round(canvas.clientWidth*resolution),h=Math.round(canvas.clientHeight*resolution);
     if(!w || !h)return;
     if(!frame || canvas.width!==w || canvas.height!==h){
