@@ -75,22 +75,6 @@ html:has(dialog[open]) { overflow:hidden }
 .hotspot:hover span { color:var(--gold) }
 .back { position:absolute; bottom:5vh; left:var(--edge); z-index:2; color:white; background:#13172bad; border:1px solid var(--line); min-height:48px }
 
-/* Portfolio panels */
-dialog { background:#101930; color:var(--cream); border:1px solid #ffffff33; padding:clamp(24px,4vw,56px); width:min(90vw,600px); border-radius:24px; max-height:86dvh }
-dialog::backdrop { background:#0309189c; backdrop-filter:blur(9px) }
-.panelTop { display:flex; align-items:center; justify-content:space-between }
-#close { font-size:1.8rem }
-h2 { font-size:clamp(2.35rem,4.2vw,3.75rem); margin:24px 0; line-height:1.12 }
-section p,dd,.work a { color:#dadde9; line-height:1.6 }
-section .primary { margin-top:14px }
-dl { display:grid; grid-template-columns:1fr 2fr; row-gap:18px }
-dt,.work strong { color:var(--gold); font-size:1.1rem }
-dd { margin:0 }
-.work a { display:block; padding:15px 0; border-top:1px solid #fff2 }
-.work a:hover { color:white; transform:translateX(4px) }
-.work strong { display:block; margin-bottom:3px }
-.textLink { display:inline-block; color:var(--gold); margin-top:12px; text-decoration:underline; text-underline-offset:5px }
-
 @media(max-aspect-ratio: 11/10) {
   :root { --tower:63% }
   .sky { background-size:100% 100%, 147% 100%; background-position:left, 15% center }

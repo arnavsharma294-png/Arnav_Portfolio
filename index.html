@@ -8,6 +8,8 @@
   <link rel="stylesheet" href="style.css">
   <link rel="preload" as="image" href="dusk.webp">
   <script defer src="towers.js"></script>
+  <link rel="stylesheet" href="showcase.css">
+  <script defer src="showcase.js"></script>
   <script defer src="script.js"></script>
 </head>
 <body>
@@ -56,41 +58,111 @@
     </div>
   </main>
 
-  <dialog aria-labelledby="panel-title">
+  <dialog aria-label="Explore Arnav's portfolio">
+    <canvas id="stars" aria-hidden="true"></canvas>
     <div class="panelTop">
-      <p class="label" id="panel-title"></p>
+      <a href="#home" class="logo" aria-label="Home">AS<span>.</span></a>
+      <nav aria-label="Explore">
+        <a href="#about">About</a>
+        <a href="#skills">Skills</a>
+        <a href="#projects">Projects</a>
+        <a href="#contact">Contact</a>
+      </nav>
       <button class="circle" id="close" aria-label="Close panel">×</button>
     </div>
-    <section id="about">
-      <h2>Hi, I’m Arnav.</h2>
-      <p>I'm a computer science student at Newton School of Technology in Bengaluru. I build websites, solve programming problems in Python and contribute to open source.</p>
-      <p>When I close my laptop, you’ll usually find me playing cricket or working on my chess game.</p>
-      <a class="primary" href="#projects">Explore my projects</a>
-    </section>
-    <section id="skills">
-      <h2>My toolkit</h2>
-      <dl>
-        <dt>Python</dt><dd>Programming and problem solving</dd>
-        <dt>HTML</dt><dd>Page structure and semantics</dd>
-        <dt>CSS</dt><dd>Responsive layouts and visual design</dd>
-        <dt>Bash</dt><dd>Command-line workflows</dd>
-        <dt>Git &amp; GitHub</dt><dd>Version control and collaboration</dd>
-      </dl>
-    </section>
-    <section id="projects">
-      <h2>Selected work</h2>
-      <div class="work">
-        <a href="https://github.com/arnavsharma294-png/Huisweeper"><strong>Huisweeper</strong>A logic puzzle with Indian sweets, three difficulty levels and touch controls.</a>
-        <a href="https://github.com/arnavsharma294-png/shoe-store"><strong>SOLEHUB</strong>A sneaker storefront with a product catalogue and shopping cart.</a>
-        <a href="https://github.com/arnavsharma294-png/clothing-store"><strong>Driplet</strong>A clothing store website.</a>
-        <a href="https://github.com/arnavsharma294-png/calculator"><strong>Calculator</strong>A calculator for everyday arithmetic.</a>
+
+    <section id="about" hidden>
+      <div class="stage">
+        <div class="orbitLines" aria-hidden="true"><i></i><i></i><i></i></div>
+        <button id="ball" aria-label="Spin the cricket ball"><canvas width="540" height="540"></canvas></button>
       </div>
-      <a class="textLink" href="https://github.com/arnavsharma294-png?tab=repositories">All repositories on GitHub</a>
+      <div class="copy">
+        <p class="label">About me</p>
+        <h2>Hi, I’m <em>Arnav.</em></h2>
+        <p>I’m from Jaipur and I study computer science at Newton School of Technology in Bengaluru.</p>
+        <p>I build websites, solve problems in Python and contribute to open source. Away from the screen, I’m usually batting or playing chess.</p>
+        <a class="primary" href="#skills">Explore my toolkit</a>
+      </div>
     </section>
-    <section id="contact">
-      <h2>Get in touch</h2>
-      <p>Find me on GitHub at @arnavsharma294-png. For a question or suggestion about a project, open an issue in its repository.</p>
-      <a class="primary" href="https://github.com/arnavsharma294-png">Visit my GitHub</a>
+
+    <section id="skills" hidden>
+      <div class="stage">
+        <div class="levitate">
+          <div class="solid" id="pad" role="group" aria-label="Choose a skill">
+            <div class="padTop">
+              <span>AS<span>.</span></span>
+              <div class="lights"><i></i><i></i><i></i></div>
+            </div>
+            <div class="keys">
+              <button style="--key:#70caff"><canvas></canvas>Python</button>
+              <button style="--key:#ff825e"><canvas></canvas>HTML</button>
+              <button style="--key:#779fff"><canvas></canvas>CSS</button>
+              <button style="--key:#54dfb9"><canvas></canvas>Bash</button>
+              <button style="--key:#ff7258"><canvas></canvas>Git</button>
+              <button style="--key:#c6acff"><canvas></canvas>GitHub</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="copy">
+        <p class="label">My toolkit</p>
+        <div id="skillInfo" aria-live="polite" aria-atomic="true">
+          <h2 id="skillName"></h2>
+          <p id="skillUse"></p>
+          <pre><code id="sample"></code></pre>
+        </div>
+        <p class="tip">Press a key to explore a skill.</p>
+      </div>
+    </section>
+
+    <section id="projects" hidden>
+      <div class="stage">
+        <div class="levitate">
+          <div class="solid" id="laptop">
+            <div class="screen"><div id="art"></div></div>
+            <div class="deck"><div class="keyboard"></div><div class="trackpad"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="copy">
+        <p class="label">Selected projects</p>
+        <div aria-live="polite" aria-atomic="true">
+          <h2 id="workName"></h2>
+          <p id="workText"></p>
+        </div>
+        <div class="projectButtons" role="group" aria-label="Select a project"></div>
+        <div class="actions">
+          <a class="primary" id="repo" target="_blank" rel="noopener">View repository</a>
+          <a class="textLink" href="https://github.com/arnavsharma294-png?tab=repositories" target="_blank" rel="noopener">All projects</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="contact" hidden>
+      <div class="stage">
+        <div class="levitate">
+          <button id="mail" class="solid" aria-label="Jaipur postcard" aria-expanded="true">
+            <span class="flap"></span>
+            <span class="letter">
+              <span class="stamp"></span>
+              <span>From <em>Jaipur</em></span>
+              <span class="signature">Arnav Sharma</span>
+            </span>
+            <span class="folds"></span>
+            <span class="seal">AS</span>
+          </button>
+        </div>
+      </div>
+      <div class="copy">
+        <p class="label">Contact</p>
+        <h2>Get in <em>touch.</em></h2>
+        <p>Have an idea for one of my projects? Open an issue in its GitHub repository so we can discuss it there.</p>
+        <div class="actions">
+          <a class="primary" href="https://github.com/arnavsharma294-png" target="_blank" rel="noopener">Visit my GitHub</a>
+          <button id="copyProfile" class="textLink">Copy profile link</button>
+        </div>
+        <p id="copyStatus" role="status"></p>
+      </div>
     </section>
   </dialog>
 </body>

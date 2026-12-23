@@ -232,14 +232,14 @@ function navigate(){
   if(pages.includes(page)){
     clearTimeout(settle);
     for(const id of pages)get(id).hidden=id!==page;
-    get('panel-title').textContent=page;
     if(!panel.open)panel.showModal();
     syncRotation();
     panel.scrollTop=0;
+    showcase.show(page);
     get('close').focus({preventScroll:true});
     return;
   }
-  if(panel.open)panel.close();
+  if(panel.open){showcase.stop();panel.close()}
   view=page==='room'?'room':'home';
   if(view==='room')pan.scrollLeft=pan.scrollWidth*.65-innerWidth/2;
   visit(view);
